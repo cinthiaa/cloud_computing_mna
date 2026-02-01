@@ -24,7 +24,7 @@ int main()
 GETVAL:
     cout << "Ingrese el tamaño del arreglo de 100 a 1000: ";
     cin >> arr_size;
-    if (arr_size < 100) {
+    if ((arr_size < 100) || (arr_size > 1000)) {
         cout << "Tamaño de arreglo no valido\n";
         goto GETVAL;
     }
@@ -33,7 +33,6 @@ GETVAL:
     int arr1[arr_size];
     int arr2[arr_size];
     int arr3[arr_size];     // Arreglo usado para guardar los resultados de las sumas (paralelo)
-    int arr3_seq[arr_size]; // Arreglo para la suma secuencial
 
     // Inicializa la semilla para los números aleatorios
     srand(static_cast<unsigned>(time(nullptr)));
@@ -49,8 +48,8 @@ GETVAL:
     omp_set_num_threads(num_threads);
 
     // Suma en paralelo
-    double t_par0 = omp_get_wtime();
-    #pragma omp parallel default(none) shared(arr1, arr2, arr3, arr_size, chunk) private(tid)
+    double t_par = 0;
+    #pragma omp parallel default(none) shared(arr1, arr2, arr3, arr_size, chunk, t_par) private(tid)
     {
         tid = omp_get_thread_num();
         int start_idx = tid * chunk;
@@ -65,8 +64,9 @@ GETVAL:
 
         double t1 = omp_get_wtime();
         printf("Termina hilo # %d, tardo %.6f segundos\n", tid, t1 - t0);
+        //Guardamos el tiempo mas largo
+        t_par = (t1-t0) > t_par ? (t1-t0): t_par;
     }
-    double t_par1 = omp_get_wtime();
 
     // Mostrar un resumen del resultado combinado con sumandos para validar
     int muestra = 10;
@@ -75,16 +75,7 @@ GETVAL:
         cout << "idx " << i << ": " << arr1[i] << " + " << arr2[i]
              << " = " << arr3[i] << '\n';
     }
-
-    // Comparar con suma secuencial en un solo for-loop (sin paralelismo)
-    double t_seq0 = omp_get_wtime();
-    for (int i = 0; i < arr_size; ++i) {
-        arr3_seq[i] = arr1[i] + arr2[i];
-    }
-    double t_seq1 = omp_get_wtime();
-
-    cout << "Tiempo total suma paralela:  " << (t_par1 - t_par0) << " segundos\n";
-    cout << "Tiempo total suma secuencial: " << (t_seq1 - t_seq0) << " segundos\n";
+    cout << "Tiempo más largo en suma paralela:  " << t_par << " segundos\n";
 
     return 0;
 }
